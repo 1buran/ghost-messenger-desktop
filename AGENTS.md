@@ -56,7 +56,6 @@ The first implementation is intentionally small:
 | `main.go`       | The composition root: the Wails application, the window, the tray, the node lifecycle and the URL the window loads. |
 | `assets/`       | The icon and other files embedded into the binary with `//go:embed`.                                                |
 | `ghost.version` | The core release this client is built against; `xc "core"` syncs `go.mod` and builds the core's web assets.         |
-| `wails.yaml`    | The packaging description for the Wails CLI; runtime code must not depend on it.                                    |
 
 Do not add a layered tree (`internal/app`, `internal/domain`, ...) before the
 shell has more than one responsibility. A second file appears when `main.go`
@@ -68,24 +67,26 @@ bundler and no `node_modules` here: the web client belongs to the core.
 All commands run from the repository root:
 
 ```sh
-xc "core"    # run the core web build and write .build/go.work
-xc "build"   # build .build/bin/ghost-messenger-desktop
-xc "run"     # build and run
-xc "test"    # GOWORK=off go test ./...
-xc "lint"    # GOWORK=off golangci-lint run --fix
-xc "clean"   # remove .build
+xc "core"             # run the core web build and write .build/go.work
+xc "build"            # build .build/bin/ghost-messenger-desktop
+xc "run"              # build and run
+xc "release" X.Y.Z    # build Linux and Windows archives and publish them with gh
+xc "test"             # GOWORK=off go test ./...
+xc "lint"             # GOWORK=off golangci-lint run --fix
+xc "clean"            # remove .build
 ```
 
 The tasks are defined in `README.md`. `xc "core"` syncs `go.mod` to
 `ghost.version`, runs `npm run build` in the core checkout at
 `../ghost-messenger` (override with `GHOST_CORE_DIR`), and writes
 `.build/go.work`; `xc "build"` uses that workspace so the binary embeds the
-core's `static/dist`. `.build` is gitignored; nothing is copied into this
-repository.
+core's `static/dist`. `xc "release"` requires the core checkout to be at the
+pinned tag, builds both OS archives from that checkout, and publishes them.
+`.build` is gitignored; nothing is copied into this repository.
 
-`wails3` is only needed for packaging. `wails3 build` and `wails3 package`
-produce the installers from `wails.yaml`; the tasks above are the normal
-development loop because this repository has no frontend to watch.
+The release task calls `go build` directly and packages the archives itself;
+`wails3`, `wails.yaml` and the Wails packaging commands are not part of this
+flow. Installers and signing are not wired yet.
 
 For development against a live core checkout, use a `go.work` outside this
 repository (the maintainer keeps it at `~/projects/go.work`):
@@ -146,9 +147,11 @@ GOWORK=off go mod tidy
   with the local page's privileges.
 - **Do not change the web client here.** The page is a core change; the `core`
   task only runs the core checkout's web build.
-- **Do not ship installers built on one OS for another.** cgo and the system
-  WebView make the release a per-OS build; test the artifact on the OS it is
-  for.
+- **Build Linux on Linux; Windows may be cross-compiled.** The Linux artifact
+  needs cgo and the system WebKitGTK, so it is built natively. Wails' Windows
+  backend is pure Go, so the exe can be cross-compiled from Linux without
+  mingw, but it still has to be smoke-tested on Windows. Never treat a
+  cross-built but unrun exe as verified.
 - **Signing material stays outside the repository.** Certificates, keys and
   notarization credentials live in the maintainer's config, never in the tree.
 
@@ -174,11 +177,14 @@ GOWORK=off go mod tidy
 ## Platform notes
 
 - Windows: WebView2. It is present on current Windows 10/11; LTSC may need the
-  bootstrapper. Do not bundle Chromium to avoid that dependency.
+  bootstrapper. Do not bundle Chromium to avoid that dependency. The release
+  exe is cross-compiled from Linux with `CGO_ENABLED=0` and
+  `-H windowsgui`.
 - macOS: WKWebView. A public build needs signing and notarization, or Gatekeeper
   blocks it.
 - Linux: WebKitGTK. The purego backend avoids cgo; the GTK3 build uses
-  WebKitGTK 4.1. WebKitGTK depends on GStreamer, so H.264/AAC may be missing;
+  WebKitGTK 4.1. The release build uses the default cgo backend with GTK 4 and
+  WebKitGTK 6.0. WebKitGTK depends on GStreamer, so H.264/AAC may be missing;
   the client's external-player fallback stays the answer.
 
 ## Coding Style & Naming Conventions
@@ -207,13 +213,20 @@ GOWORK=off go mod tidy
   `Fixed`, `Security`.
 - The core pin is `ghost.version`; bump it with the core release and run
   `xc "core"` to sync `go.mod` and rebuild the embedded assets.
-- The release flow is not fixed yet. A release will be a plain `vX.Y.Z` tag in
-  this repository plus one artifact per OS, built on that OS. The packaging,
-  signing and update story has to be written down here and mirrored in the
-  core's
-  [RELEASING.md](https://github.com/1buran/ghost-messenger/blob/main/RELEASING.md)
-  once the first shell is in place. Do not cut a tag before that section
-  exists.
+- A release is a plain `vX.Y.Z` tag in this repository plus two archives and a
+  checksum file. `xc "release" X.Y.Z` builds
+  `ghost-messenger-desktop-vX.Y.Z-linux-amd64.tar.gz` and
+  `ghost-messenger-desktop-vX.Y.Z-windows-amd64.zip`, then publishes them with
+  `gh release create`. It refuses a dirty tree, a `HEAD` that is not tagged,
+  and a core checkout that is not at the tag pinned in `ghost.version`.
+- The release body is the `CHANGELOG.md` section of the version plus a
+  `**Full Changelog**: .../compare/PREV...TAG` line; do not ship the
+  GitHub-generated notes.
+- Linux is built on Linux with cgo. Windows is cross-compiled from Linux with
+  cgo disabled and `-H windowsgui`; test the exe on Windows before announcing
+  the release. The flow is mirrored in the core's
+  [RELEASING.md](https://github.com/1buran/ghost-messenger/blob/main/RELEASING.md).
+- Signing, installers, updates and the macOS artifact are not wired yet.
 
 ## Commit & Pull Request Guidelines
 

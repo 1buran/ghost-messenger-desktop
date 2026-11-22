@@ -12,8 +12,8 @@ and application lifecycle.
 The core version is pinned in `ghost.version` (`v0.28.0` at the time of writing);
 the `core` task syncs `go.mod` to it. Wails is pinned in `go.mod` at `v3.1.0`.
 
-> Status: the shell is in place and runs against the pinned core. Packaging and
-> signing are not wired yet.
+> Status: the shell is in place and runs against the pinned core. Linux and
+> Windows release archives are wired; signing and installers are not.
 
 ## How it works
 
@@ -32,12 +32,14 @@ behavior and the desktop lifecycle.
 
 - Go 1.27.
 - Node and npm to build the core's web assets.
-- Linux: GTK and WebKitGTK development packages, unless the purego backend is
-  used.
-- Windows: the WebView2 runtime.
+- Linux: GTK and WebKitGTK development packages for the release build; the
+  purego backend avoids cgo during development.
+- Windows: the WebView2 runtime. The release binary is cross-compiled on Linux
+  because Wails' Windows backend is pure Go.
 - macOS: Xcode command-line tools.
 - `GOPRIVATE=github.com/1buran/*` and a GitHub credential for the private core.
-- Wails v3; the `wails3` CLI is only needed for packaging.
+- `gh`, `zip`, `tar` and `sha256sum` to publish a release.
+- Wails v3 is a Go dependency; the `wails3` CLI is not needed for these tasks.
 
 ## Tasks
 
@@ -157,6 +159,94 @@ rm -rf .build
 echo "✅ build output removed"
 ```
 
+### release
+
+Inputs: VERSION
+req: core
+
+Tag the release commit, build the desktop client for Linux and Windows, and
+publish both archives with `gh release create`. The release body is the
+`CHANGELOG.md` section of the version plus the compare link to the previous
+release. Linux is built natively with cgo; Windows is cross-compiled without
+cgo and does not need mingw.
+
+```
+set -eu
+
+TAG="v${VERSION}"
+CORE_VERSION=$(tr -d '[:space:]' < ghost.version)
+CORE_DIR=${GHOST_CORE_DIR:-../ghost-messenger}
+
+if [ -n "$(git status --porcelain)" ]; then
+    echo "❌ the tree is dirty, commit or stash first"
+    exit 1
+fi
+if [ "$(git describe --exact-match --tags HEAD 2>/dev/null)" != "$TAG" ]; then
+    echo "❌ HEAD is not tagged $TAG: tag the release commit first"
+    exit 1
+fi
+
+CORE_TAG=$(git -C "$CORE_DIR" describe --tags --exact-match 2>/dev/null || true)
+if [ "$CORE_TAG" != "$CORE_VERSION" ]; then
+    echo "❌ core checkout is at ${CORE_TAG:-$(git -C "$CORE_DIR" rev-parse --short HEAD)}, ghost.version is ${CORE_VERSION}"
+    echo "   check out the pinned core tag before building a release"
+    exit 1
+fi
+
+gh auth status >/dev/null
+
+NOTES=$(mktemp)
+trap 'rm -f "$NOTES"' EXIT
+awk -v tag="[$TAG]" '
+    index($0, "## " tag) == 1 {inside=1; next}
+    inside && index($0, "## [") == 1 {exit}
+    inside && !started && $0 == "" {next}
+    inside {started=1; print}
+' CHANGELOG.md > "$NOTES"
+if [ ! -s "$NOTES" ]; then
+    echo "❌ no CHANGELOG.md section for $TAG"
+    exit 1
+fi
+PREV=$(git describe --tags --abbrev=0 --match 'v[0-9]*' "$TAG^" 2>/dev/null || true)
+if [ -n "$PREV" ]; then
+    printf '\n**Full Changelog**: https://github.com/1buran/ghost-messenger-desktop/compare/%s...%s\n' \
+        "$PREV" "$TAG" >> "$NOTES"
+fi
+
+OUT=.build/release
+rm -rf "$OUT"
+mkdir -p "$OUT"
+LDFLAGS="-s -w -X github.com/1buran/ghost-messenger.Version=${CORE_VERSION}"
+
+# Wails on Linux uses cgo and the system WebKitGTK; build this one natively.
+CGO_ENABLED=1 GOOS=linux GOARCH=amd64 GOWORK="$PWD/.build/go.work" \
+    go build -tags production -trimpath -ldflags="$LDFLAGS" \
+    -o "$OUT/ghost-messenger-desktop" .
+cp LICENSE "$OUT/LICENSE"
+tar -C "$OUT" -czf "$OUT/ghost-messenger-desktop-${TAG}-linux-amd64.tar.gz" \
+    ghost-messenger-desktop LICENSE
+
+# Wails' Windows backend is pure Go: no cgo, no mingw, no console window.
+CGO_ENABLED=0 GOOS=windows GOARCH=amd64 GOWORK="$PWD/.build/go.work" \
+    go build -tags production -trimpath -ldflags="$LDFLAGS -H windowsgui" \
+    -o "$OUT/ghost-messenger-desktop.exe" .
+cp LICENSE "$OUT/LICENSE"
+(cd "$OUT" && zip -q "ghost-messenger-desktop-${TAG}-windows-amd64.zip" \
+    ghost-messenger-desktop.exe LICENSE)
+
+(cd "$OUT" && sha256sum \
+    "ghost-messenger-desktop-${TAG}-linux-amd64.tar.gz" \
+    "ghost-messenger-desktop-${TAG}-windows-amd64.zip" \
+    > "ghost-messenger-desktop-${TAG}-SHA256SUMS")
+
+gh release create "$TAG" \
+    "$OUT/ghost-messenger-desktop-${TAG}-linux-amd64.tar.gz" \
+    "$OUT/ghost-messenger-desktop-${TAG}-windows-amd64.zip" \
+    "$OUT/ghost-messenger-desktop-${TAG}-SHA256SUMS" \
+    --verify-tag --title "$TAG" --notes-file "$NOTES"
+echo "✅ $TAG published with Linux and Windows archives"
+```
+
 ## Build and run
 
 The normal path is:
@@ -197,12 +287,58 @@ module has no `static/dist`, so a binary built that way has no CSS or JS.
 
 ## Packaging and release
 
-The packaging and signing flow is not wired yet. The release build uses the
-assets built by `xc "core"` in the core checkout's `static/dist`; they are
-embedded into the binary, not committed. The release will be a plain `vX.Y.Z`
-tag in this repository with one artifact per OS, built on that OS: the system
-WebView and cgo make cross-compilation unsuitable. The runbook will live here
-and in the core's
+`xc "release" X.Y.Z` builds both archives and publishes them with
+`gh release create`. It refuses a dirty tree and a `HEAD` that is not tagged
+`vX.Y.Z`, and it requires the core checkout to be at the exact tag pinned in
+`ghost.version`. The tag must already be pushed because the task calls `gh`
+with `--verify-tag`.
+
+The Linux artifact is built natively with cgo and the system WebKitGTK. The
+Windows artifact is cross-compiled with cgo disabled: Wails' Windows backend is
+pure Go, so no mingw is needed. Cross-compiling proves that the exe builds, not
+that it runs; smoke-test it on Windows before announcing the release. macOS is
+not built yet.
+
+The release publishes three assets:
+
+- `ghost-messenger-desktop-vX.Y.Z-linux-amd64.tar.gz` — the binary and
+  `LICENSE`.
+- `ghost-messenger-desktop-vX.Y.Z-windows-amd64.zip` — the exe and `LICENSE`.
+- `ghost-messenger-desktop-vX.Y.Z-SHA256SUMS` — digests of both archives.
+
+Cut a release:
+
+1. If the core changed, bump `ghost.version`, run `xc "core"`, and commit
+   `ghost.version`, `go.mod` and `go.sum`.
+2. Move the `[Unreleased]` entries of `CHANGELOG.md` under
+   `## [vX.Y.Z] - YYYY-MM-DD` and leave `[Unreleased]` in place.
+3. Commit the changelog, push `main`, tag the release commit and push the tag.
+4. Run the release task and check the published assets.
+
+```sh
+# After the core bump and the changelog edit:
+git add CHANGELOG.md
+git commit -m "docs: release vX.Y.Z"
+git push origin main
+git tag vX.Y.Z
+git push origin vX.Y.Z
+
+# The core checkout must be at the pinned tag; this also builds its assets.
+xc "release" X.Y.Z
+
+# The asset list and the release body.
+gh release view vX.Y.Z --json assets --jq '[.assets[].name]'
+gh release view vX.Y.Z --json body --jq .body
+```
+
+The release body is the `CHANGELOG.md` section of the version plus the compare
+link to the previous release, not the GitHub-generated notes. The binaries
+embed the core's `static/dist` from the core checkout; nothing is copied into
+this repository.
+
+The Linux binary needs GTK 4 and WebKitGTK 6.0 at runtime; the Windows exe needs
+the WebView2 runtime. Signing, installers and the macOS build are not wired
+yet. The same runbook is mirrored in the core's
 [RELEASING.md](https://github.com/1buran/ghost-messenger/blob/main/RELEASING.md).
 
 ## Related repositories
