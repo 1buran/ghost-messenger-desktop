@@ -1,0 +1,213 @@
+# AGENTS.md
+
+Instructions for AI agents working in this repository.
+
+## Agent-Specific Instructions
+
+- After changes to the window lifecycle, the build, the packaging or the way the
+  shell talks to the core, add a note to
+  `~/worklogs/ghost-messenger-desktop.txt` (the maintainer's local notes,
+  outside the repo) describing what changed and why. Write new entries at the
+  beginning of the file (newest first) using the `@date`, `@title` and `@pt`
+  markers.
+- Before implementing a non-trivial design change, show the proposed code
+  snippet and wait for explicit approval. Do not change files on a guess, even
+  if the work is left uncommitted.
+- Update a changelog only immediately before a commit, never during review,
+  testing or intermediate iterations. Describe the final state and the net
+  change against the previous commit or release. The repository has no
+  `CHANGELOG.md` yet; add one when the first user-visible change lands, and
+  keep it in the format below from then on.
+
+## Language policy
+
+- All project files: code, comments, README, CHANGELOG and this file: English
+  only.
+
+## About the project
+
+`ghost-messenger-desktop` is the desktop client of
+[Ghost Messenger](https://github.com/1buran/ghost-messenger), a decentralized
+messenger built on libp2p. It is a separate Go module,
+`github.com/1buran/ghost-messenger-desktop`; the core is a dependency, not part
+of this repository.
+
+- The core already runs a local HTTP server and serves the web client with SSE.
+  The shell starts that node and loads `http://127.0.0.1:<port>/` in a native
+  window. The page, its assets and its API stay in the core.
+- Wails v3 (`github.com/wailsapp/wails/v3`; v3.1 or newer) is the window
+  toolkit: native window, tray, single instance, dialogs and lifecycle. It is
+  used as a library, not as an application framework: no Wails asset server, no
+  Wails bindings and no frontend build in this repository.
+- The Android app is a separate repository,
+  [ghost-messenger-android](https://github.com/1buran/ghost-messenger-android);
+  the SDK for bots and other clients is
+  [ghost-messenger-sdk](https://github.com/1buran/ghost-messenger-sdk). Neither
+  is built here.
+- The core repository is private: the toolchain needs
+  `GOPRIVATE="github.com/1buran/*"` and a GitHub credential. Without them
+  `go mod download` asks the module proxy for a private module and fails.
+
+## Layout
+
+The first implementation is intentionally small:
+
+| Path         | What it is                                                                                                          |
+| ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `main.go`    | The composition root: the Wails application, the window, the tray, the node lifecycle and the URL the window loads. |
+| `assets/`    | The icon and other files embedded into the binary with `//go:embed`.                                                |
+| `wails.yaml` | The packaging description for the Wails CLI; runtime code must not depend on it.                                    |
+
+Do not add a layered tree (`internal/app`, `internal/domain`, ...) before the
+shell has more than one responsibility. A second file appears when `main.go`
+stops fitting on one screen, not before. There is no `package.json`, no
+bundler and no `node_modules` here: the web client belongs to the core.
+
+## Commands
+
+All Go commands run from the repository root (where `go.mod` lives):
+
+```sh
+go build ./...
+go test ./...
+golangci-lint run --fix   # uses .golangci.yml; must report 0 issues before commit
+go run .                  # starts the node and opens the window
+```
+
+`wails3` is only needed for packaging. `wails3 build` and `wails3 package`
+produce the installers from `wails.yaml`; `go run .` is the normal development
+loop because this repository has no frontend to watch.
+
+The desktop module consumes the core as a released tag. Local development uses
+a `go.work` outside this repository (the maintainer keeps it at
+`~/projects/go.work`):
+
+```go
+// ~/projects/go.work
+go 1.27.0
+
+use (
+    ./ghost-messenger
+    ./ghost-messenger-desktop
+)
+```
+
+`go.work` and `go.work.sum` are gitignored and must never be committed.
+Validate the consumer path before committing, because the workspace hides a
+missing `go.sum` entry for the core:
+
+```sh
+GOWORK=off go build ./...
+GOWORK=off go test ./...
+GOWORK=off go mod tidy
+```
+
+`GOPRIVATE` has to cover `github.com/1buran/*` in both modes.
+
+## Rules that must not be broken
+
+- **The core is a dependency, not a source tree.** Do not copy core packages,
+  templates or web assets here, and do not add a committed `replace` for the
+  core. The pin in `go.mod` is the released tag; local work uses `go.work`.
+- **The window loads the loopback origin.** Do not serve the page through the
+  Wails asset server: `wails://` would make the page cross-origin to its own
+  SSE stream and to the core's mutating-request guard. Wails bindings are not
+  injected into a loopback page, so host features are native shell code or
+  core endpoints, never `window.go`.
+- **One node per storage directory.** The second launch has to focus the
+  existing window through single-instance handling; a second process would hit
+  the Badger lock and fail.
+- **Closing the window is not quitting.** Hide the window to the tray and stop
+  the node only on an explicit Quit or on application shutdown. Keep a Quit
+  item in the tray menu and in the application menu where the platform has one:
+  on GNOME the tray may need an AppIndicator extension, and the user must not
+  be trapped with a hidden window.
+- **The window is the messenger, not a browser.** Links that leave the node's
+  origin open in the system browser; the shell must not load foreign documents
+  with the local page's privileges.
+- **Do not build the web client here.** Its assets are embedded into the core
+  binary; a change to the page is a core change and a core release.
+- **Do not ship installers built on one OS for another.** cgo and the system
+  WebView make the release a per-OS build; test the artifact on the OS it is
+  for.
+- **Signing material stays outside the repository.** Certificates, keys and
+  notarization credentials live in the maintainer's config, never in the tree.
+
+## Architecture
+
+- `main.go` is the composition root. It creates the Wails application, the
+  window and the tray, starts the node in a goroutine with
+  `ghost.StartNodeWithContext`, waits for a nonzero port and then sets the
+  window URL. `ghost.StopNode` runs on shutdown.
+- The core owns the HTTP server, SSE, storage and the web client. The shell
+  owns the native window, the tray, single-instance behavior and the lifecycle.
+- Start-up failures have to be visible: a GUI build on Windows has no console,
+  and the core's log sink is the SSE stream inside the page. Show a dialog or a
+  splash with the error instead of an empty window, and keep a file log for the
+  cases where the page never loads.
+- The window and tray are Wails types; do not leak them into a package that
+  could be tested without a display. Keep the lifecycle in `main.go` until a
+  second caller exists.
+- Do not work around the core's SSE gaps in the shell. The missing `id:` /
+  `Last-Event-ID` replay and the single-client `409` are core issues; fix them
+  in the core repository so Android and the browser get the same behavior.
+
+## Platform notes
+
+- Windows: WebView2. It is present on current Windows 10/11; LTSC may need the
+  bootstrapper. Do not bundle Chromium to avoid that dependency.
+- macOS: WKWebView. A public build needs signing and notarization, or Gatekeeper
+  blocks it.
+- Linux: WebKitGTK. The purego backend avoids cgo; the GTK3 build uses
+  WebKitGTK 4.1. WebKitGTK depends on GStreamer, so H.264/AAC may be missing;
+  the client's external-player fallback stays the answer.
+
+## Coding Style & Naming Conventions
+
+- Go 1.27; format with `gofmt` and pass `golangci-lint` (config in
+  `.golangci.yml`) before committing.
+- Follow standard Go conventions: exported identifiers use `CamelCase`,
+  package/file names use lowercase single words.
+- Every exported type and function requires a Godoc comment (enforced by
+  `godoclint`).
+- Error strings are lowercase, have no trailing punctuation, and use "failed"
+  phrasing (`"failed to X"`). Wrap the cause with `%w`:
+  `fmt.Errorf("failed to load X: %w", err)`.
+- JSON/YAML files use Prettier (`printWidth: 100`).
+- Keep Wails calls in `main.go`; the rest of the code should be ordinary Go
+  that can be read and tested without knowing Wails.
+
+## Changelog & Releases
+
+- `CHANGELOG.md`, when added, follows
+  [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
+  follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Keep the
+  `[Unreleased]` section at the top; assemble its entries immediately before
+  the commit from the final diff. Categories, in this order:
+  `Backward Incompatible Changes`, `Added`, `Changed`, `Deprecated`, `Removed`,
+  `Fixed`, `Security`.
+- The release flow is not fixed yet. A release will be a plain `vX.Y.Z` tag in
+  this repository plus one artifact per OS, built on that OS. The packaging,
+  signing and update story has to be written down here and mirrored in the
+  core's
+  [RELEASING.md](https://github.com/1buran/ghost-messenger/blob/main/RELEASING.md)
+  once the first shell is in place. Do not cut a tag before that section
+  exists.
+
+## Commit & Pull Request Guidelines
+
+- Never commit or push without explicit approval from the user. Prepare the
+  changes, show what was done, and wait for the user's go-ahead.
+- Before committing Go changes, run `golangci-lint run --fix` and make sure it
+  reports 0 issues; also run `GOWORK=off go build ./...` and
+  `GOWORK=off go test ./...`.
+- Commit messages follow
+  [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/#specification):
+  `type: description`, lowercase and imperative (e.g.
+  `fix: keep the window hidden on close`, `feat: add system tray`).
+- Keep the commit subject within 50 characters.
+- Wrap the commit body at 72 characters: hard-wrap every line at a word
+  boundary, so no body line is longer than 72 characters.
+- Split a change set into thematic commits by slicing what is already on disk:
+  never roll the working tree back, hand-craft intermediate file states or
+  rewrite commits to make every commit in the series build on its own.
