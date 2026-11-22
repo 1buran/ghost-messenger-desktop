@@ -13,11 +13,10 @@ Instructions for AI agents working in this repository.
 - Before implementing a non-trivial design change, show the proposed code
   snippet and wait for explicit approval. Do not change files on a guess, even
   if the work is left uncommitted.
-- Update a changelog only immediately before a commit, never during review,
-  testing or intermediate iterations. Describe the final state and the net
-  change against the previous commit or release. The repository has no
-  `CHANGELOG.md` yet; add one when the first user-visible change lands, and
-  keep it in the format below from then on.
+- Update `CHANGELOG.md` under `[Unreleased]` only immediately before a commit,
+  never during review, testing or intermediate iterations. Describe the final
+  state and the net change against the previous commit or release; do not log
+  each intermediate fix or rework. Keep the section compact.
 
 ## Language policy
 
@@ -52,11 +51,12 @@ of this repository.
 
 The first implementation is intentionally small:
 
-| Path         | What it is                                                                                                          |
-| ------------ | ------------------------------------------------------------------------------------------------------------------- |
-| `main.go`    | The composition root: the Wails application, the window, the tray, the node lifecycle and the URL the window loads. |
-| `assets/`    | The icon and other files embedded into the binary with `//go:embed`.                                                |
-| `wails.yaml` | The packaging description for the Wails CLI; runtime code must not depend on it.                                    |
+| Path            | What it is                                                                                                          |
+| --------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `main.go`       | The composition root: the Wails application, the window, the tray, the node lifecycle and the URL the window loads. |
+| `assets/`       | The icon and other files embedded into the binary with `//go:embed`.                                                |
+| `ghost.version` | The core release this client is built against; `xc "core"` syncs `go.mod` and builds the core's web assets.         |
+| `wails.yaml`    | The packaging description for the Wails CLI; runtime code must not depend on it.                                    |
 
 Do not add a layered tree (`internal/app`, `internal/domain`, ...) before the
 shell has more than one responsibility. A second file appears when `main.go`
@@ -65,22 +65,29 @@ bundler and no `node_modules` here: the web client belongs to the core.
 
 ## Commands
 
-All Go commands run from the repository root (where `go.mod` lives):
+All commands run from the repository root:
 
 ```sh
-go build ./...
-go test ./...
-golangci-lint run --fix   # uses .golangci.yml; must report 0 issues before commit
-go run .                  # starts the node and opens the window
+xc "core"    # prepare the pinned core and its web assets
+xc "build"   # build .build/bin/ghost-messenger-desktop
+xc "run"     # build and run
+xc "test"    # GOWORK=off go test ./...
+xc "lint"    # GOWORK=off golangci-lint run --fix
+xc "clean"   # remove .cache and .build
 ```
 
-`wails3` is only needed for packaging. `wails3 build` and `wails3 package`
-produce the installers from `wails.yaml`; `go run .` is the normal development
-loop because this repository has no frontend to watch.
+The tasks are defined in `README.md`. `xc "core"` syncs `go.mod` to
+`ghost.version`, copies the pinned core module to `.cache/core`, runs
+`npm ci && npm run build` there, and writes `.build/go.work`; `xc "build"` uses
+that workspace so the binary embeds the assets. `.cache` and `.build` are
+gitignored.
 
-The desktop module consumes the core as a released tag. Local development uses
-a `go.work` outside this repository (the maintainer keeps it at
-`~/projects/go.work`):
+`wails3` is only needed for packaging. `wails3 build` and `wails3 package`
+produce the installers from `wails.yaml`; the tasks above are the normal
+development loop because this repository has no frontend to watch.
+
+For development against a live core checkout, use a `go.work` outside this
+repository (the maintainer keeps it at `~/projects/go.work`):
 
 ```go
 // ~/projects/go.work
@@ -93,7 +100,7 @@ use (
 ```
 
 `go.work` and `go.work.sum` are gitignored and must never be committed. Run
-`npm run build` in the core checkout once before using it: `static/dist` is
+`npm run build` in the live core checkout before using it: `static/dist` is
 generated and gitignored, and the workspace build embeds it.
 
 Validate the consumer path before committing, because the workspace hides a
@@ -106,9 +113,8 @@ GOWORK=off go mod tidy
 ```
 
 `GOWORK=off` compiles, but the released core module does not carry
-`static/dist`, so a window built that way has no CSS or JS. The workspace build
-is the working one; a release build must use a core checkout with the assets
-built until the core packages them.
+`static/dist`, so a window built that way has no CSS or JS. Use `xc "core"` and
+`xc "build"` for a binary that embeds the assets, or the live workspace above.
 
 `GOPRIVATE` has to cover `github.com/1buran/*` in both modes.
 
@@ -116,7 +122,11 @@ built until the core packages them.
 
 - **The core is a dependency, not a source tree.** Do not copy core packages,
   templates or web assets here, and do not add a committed `replace` for the
-  core. The pin in `go.mod` is the released tag; local work uses `go.work`.
+  core. `ghost.version` is the pin; `xc "core"` syncs `go.mod` and builds the
+  core's web assets in `.cache/core`.
+- **Generated core assets stay out of the repository.** `xc "core"` builds
+  `static/dist` in `.cache/core`; never commit `.cache`, `.build` or
+  `static/dist`. The binary embeds them, the repository does not.
 - **The window loads the loopback origin.** Do not serve the page through the
   Wails asset server: `wails://` would make the page cross-origin to its own
   SSE stream and to the core's mutating-request guard. Wails bindings are not
@@ -133,8 +143,8 @@ built until the core packages them.
 - **The window is the messenger, not a browser.** Links that leave the node's
   origin open in the system browser; the shell must not load foreign documents
   with the local page's privileges.
-- **Do not build the web client here.** Its assets are embedded into the core
-  binary; a change to the page is a core change and a core release.
+- **Do not change the web client here.** The page is a core change; the `core`
+  task only builds the pinned core's assets into a temporary cache.
 - **Do not ship installers built on one OS for another.** cgo and the system
   WebView make the release a per-OS build; test the artifact on the OS it is
   for.
@@ -187,13 +197,15 @@ built until the core packages them.
 
 ## Changelog & Releases
 
-- `CHANGELOG.md`, when added, follows
+- `CHANGELOG.md` follows
   [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
   follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Keep the
   `[Unreleased]` section at the top; assemble its entries immediately before
   the commit from the final diff. Categories, in this order:
   `Backward Incompatible Changes`, `Added`, `Changed`, `Deprecated`, `Removed`,
   `Fixed`, `Security`.
+- The core pin is `ghost.version`; bump it with the core release and run
+  `xc "core"` to sync `go.mod` and rebuild the embedded assets.
 - The release flow is not fixed yet. A release will be a plain `vX.Y.Z` tag in
   this repository plus one artifact per OS, built on that OS. The packaging,
   signing and update story has to be written down here and mirrored in the
