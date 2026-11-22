@@ -92,7 +92,10 @@ use (
 )
 ```
 
-`go.work` and `go.work.sum` are gitignored and must never be committed.
+`go.work` and `go.work.sum` are gitignored and must never be committed. Run
+`npm run build` in the core checkout once before using it: `static/dist` is
+generated and gitignored, and the workspace build embeds it.
+
 Validate the consumer path before committing, because the workspace hides a
 missing `go.sum` entry for the core:
 
@@ -101,6 +104,11 @@ GOWORK=off go build ./...
 GOWORK=off go test ./...
 GOWORK=off go mod tidy
 ```
+
+`GOWORK=off` compiles, but the released core module does not carry
+`static/dist`, so a window built that way has no CSS or JS. The workspace build
+is the working one; a release build must use a core checkout with the assets
+built until the core packages them.
 
 `GOPRIVATE` has to cover `github.com/1buran/*` in both modes.
 
@@ -173,7 +181,7 @@ GOWORK=off go mod tidy
 - Error strings are lowercase, have no trailing punctuation, and use "failed"
   phrasing (`"failed to X"`). Wrap the cause with `%w`:
   `fmt.Errorf("failed to load X: %w", err)`.
-- JSON/YAML files use Prettier (`printWidth: 100`).
+- JSON/YAML files use Prettier (`printWidth: 200`, config in `.prettierrc`).
 - Keep Wails calls in `main.go`; the rest of the code should be ordinary Go
   that can be read and tested without knowing Wails.
 

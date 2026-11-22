@@ -9,9 +9,11 @@ window using the system WebView. It does not bundle Chromium and does not run an
 Electron runtime. Wails v3 provides the window, tray, single-instance handling
 and application lifecycle.
 
-> Status: the repository is being initialized. The shell, packaging and release
-> flow are not wired yet; the commands below describe the intended build once
-> `main.go` lands.
+The module pins the core in `go.mod` (`v0.28.0` at the time of writing) and
+Wails `v3.1.0`.
+
+> Status: the shell is in place and runs against a core checkout. Packaging and
+> the release flow are not wired yet.
 
 ## How it works
 
@@ -38,15 +40,22 @@ behavior and the desktop lifecycle.
 
 ## Build and run
 
+The core's generated web assets (`static/dist`) are embedded at build time and
+are not part of the released Go module yet. A build against the published
+module compiles, but the window shows the page without CSS or JS. Local runs
+therefore use a `go.work` with a core checkout whose assets are built:
+
 ```sh
+cd ~/projects/ghost-messenger
+npm run build
+cd ~/projects/ghost-messenger-desktop
 export GOPRIVATE="${GOPRIVATE:+$GOPRIVATE,}github.com/1buran/*"
 go build ./...
 go test ./...
 go run .
 ```
 
-For development against a checkout of the core, add both modules to a `go.work`
-outside this repository:
+`~/projects/go.work` has to include both modules:
 
 ```go
 // ~/projects/go.work
@@ -59,14 +68,18 @@ use (
 ```
 
 Then `go run .` uses the live core. `GOWORK=off go build ./...` reproduces the
-consumer path against the released tag; run it before committing.
+consumer path against the released tag and is still worth running before a
+commit; it compiles, but until the core packages `static/dist` into the module
+the resulting window has no CSS or JS.
 
 ## Packaging and release
 
-The packaging and signing flow is not wired yet. The release will be a plain
-`vX.Y.Z` tag in this repository with one artifact per OS, built on that OS: the
-system WebView and cgo make cross-compilation unsuitable. The runbook will live
-here and in the core's
+The packaging and signing flow is not wired yet. The release build has to use a
+core checkout with `static/dist` built — the same assets the Android AAR
+carries — because the released Go module does not include them yet. The release
+will be a plain `vX.Y.Z` tag in this repository with one artifact per OS, built
+on that OS: the system WebView and cgo make cross-compilation unsuitable. The
+runbook will live here and in the core's
 [RELEASING.md](https://github.com/1buran/ghost-messenger/blob/main/RELEASING.md).
 
 ## Related repositories
