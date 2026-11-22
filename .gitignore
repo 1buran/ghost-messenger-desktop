@@ -27,8 +27,7 @@ profile.cov
 go.work
 go.work.sum
 
-# Generated core checkout, workspace and build output
-.cache/
+# Generated workspace and build output
 .build/
 static/dist/
 

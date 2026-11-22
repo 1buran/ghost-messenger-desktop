@@ -46,10 +46,10 @@ repository root.
 
 ### core
 
-Prepare the core at the version pinned in `ghost.version`: sync `go.mod`, copy
-the module to `.cache/core`, build its web assets there, and write the temporary
-`.build/go.work` used by the build. The generated files are not committed; only
-the desktop binary embeds them.
+Build the core's web assets in the checkout at `../ghost-messenger` (override
+with `GHOST_CORE_DIR`), sync `go.mod` to `ghost.version`, and write
+`.build/go.work` for the build. The assets stay in the core checkout and are
+embedded into the desktop binary; nothing is copied into this repository.
 
 ```
 set -eu
@@ -62,6 +62,24 @@ if [ -z "$VERSION" ]; then
     exit 1
 fi
 
+CORE_DIR=${GHOST_CORE_DIR:-../ghost-messenger}
+if [ ! -d "$CORE_DIR" ]; then
+    echo "❌ core checkout not found at ${CORE_DIR}"
+    echo "   clone ghost-messenger next to this repository or set GHOST_CORE_DIR"
+    exit 1
+fi
+CORE_DIR=$(cd "$CORE_DIR" && pwd)
+
+if [ -n "$(git -C "$CORE_DIR" status --porcelain)" ]; then
+    echo "❌ core checkout is dirty; commit or stash first"
+    exit 1
+fi
+
+TAG=$(git -C "$CORE_DIR" describe --tags --exact-match 2>/dev/null || true)
+if [ "$TAG" != "$VERSION" ]; then
+    echo "⚠️ core checkout is at ${TAG:-$(git -C "$CORE_DIR" rev-parse --short HEAD)}, ghost.version is ${VERSION}"
+fi
+
 CURRENT=$(GOWORK=off go list -m -f '{{.Version}}' github.com/1buran/ghost-messenger)
 if [ "$CURRENT" != "$VERSION" ]; then
     echo "🔄 core ${CURRENT} -> ${VERSION}"
@@ -69,29 +87,22 @@ if [ "$CURRENT" != "$VERSION" ]; then
     GOWORK=off go mod tidy
 fi
 
-MARKER=".cache/core-version"
-if [ ! -f "$MARKER" ] || [ "$(cat "$MARKER")" != "$VERSION" ] || [ ! -f .cache/core/static/dist/ghost.js ]; then
-    GOWORK=off go mod download github.com/1buran/ghost-messenger
-    MODDIR=$(GOWORK=off go list -m -f '{{.Dir}}' github.com/1buran/ghost-messenger)
-    rm -rf .cache/core
-    mkdir -p .cache
-    cp -R "$MODDIR" .cache/core
-    chmod -R u+w .cache/core
-    (cd .cache/core && npm ci && npm run build)
-    printf '%s\n' "$VERSION" > "$MARKER"
+if [ ! -d "$CORE_DIR/node_modules" ]; then
+    (cd "$CORE_DIR" && npm ci)
 fi
+(cd "$CORE_DIR" && npm run build)
 
 mkdir -p .build
-cat > .build/go.work <<'EOF'
+cat > .build/go.work <<EOF
 go 1.27.0
 
 use (
     ..
-    ../.cache/core
+    $CORE_DIR
 )
 EOF
 
-echo "✅ core ${VERSION} web assets in .cache/core"
+echo "✅ core ${VERSION} web assets in ${CORE_DIR}/static/dist"
 ```
 
 ### build
@@ -139,11 +150,11 @@ GOWORK=off golangci-lint run --fix
 
 ### clean
 
-Remove the generated core checkout, workspace and build output.
+Remove the generated workspace and build output.
 
 ```
-rm -rf .build .cache
-echo "✅ build cache removed"
+rm -rf .build
+echo "✅ build output removed"
 ```
 
 ## Build and run
@@ -154,10 +165,10 @@ The normal path is:
 xc "run"
 ```
 
-`xc "core"` copies the pinned core module to `.cache/core`, runs
-`npm ci && npm run build` there, and writes `.build/go.work`; `xc "build"` then
-compiles `.build/bin/ghost-messenger-desktop` with those assets embedded. The
-assets stay out of git: `.cache` and `.build` are gitignored.
+`xc "core"` runs the web build in the core checkout, syncs `go.mod` to
+`ghost.version`, and writes `.build/go.work`; `xc "build"` then compiles
+`.build/bin/ghost-messenger-desktop` with the core's `static/dist` embedded.
+Nothing is copied into this repository; `.build` is gitignored.
 
 For development against a live core checkout, build its assets and use the
 maintainer's `~/projects/go.work`:
@@ -187,7 +198,7 @@ module has no `static/dist`, so a binary built that way has no CSS or JS.
 ## Packaging and release
 
 The packaging and signing flow is not wired yet. The release build uses the
-assets built by `xc "core"`; they live in `.cache/core/static/dist` and are
+assets built by `xc "core"` in the core checkout's `static/dist`; they are
 embedded into the binary, not committed. The release will be a plain `vX.Y.Z`
 tag in this repository with one artifact per OS, built on that OS: the system
 WebView and cgo make cross-compilation unsuitable. The runbook will live here

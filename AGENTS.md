@@ -68,19 +68,20 @@ bundler and no `node_modules` here: the web client belongs to the core.
 All commands run from the repository root:
 
 ```sh
-xc "core"    # prepare the pinned core and its web assets
+xc "core"    # run the core web build and write .build/go.work
 xc "build"   # build .build/bin/ghost-messenger-desktop
 xc "run"     # build and run
 xc "test"    # GOWORK=off go test ./...
 xc "lint"    # GOWORK=off golangci-lint run --fix
-xc "clean"   # remove .cache and .build
+xc "clean"   # remove .build
 ```
 
 The tasks are defined in `README.md`. `xc "core"` syncs `go.mod` to
-`ghost.version`, copies the pinned core module to `.cache/core`, runs
-`npm ci && npm run build` there, and writes `.build/go.work`; `xc "build"` uses
-that workspace so the binary embeds the assets. `.cache` and `.build` are
-gitignored.
+`ghost.version`, runs `npm run build` in the core checkout at
+`../ghost-messenger` (override with `GHOST_CORE_DIR`), and writes
+`.build/go.work`; `xc "build"` uses that workspace so the binary embeds the
+core's `static/dist`. `.build` is gitignored; nothing is copied into this
+repository.
 
 `wails3` is only needed for packaging. `wails3 build` and `wails3 package`
 produce the installers from `wails.yaml`; the tasks above are the normal
@@ -122,11 +123,11 @@ GOWORK=off go mod tidy
 
 - **The core is a dependency, not a source tree.** Do not copy core packages,
   templates or web assets here, and do not add a committed `replace` for the
-  core. `ghost.version` is the pin; `xc "core"` syncs `go.mod` and builds the
-  core's web assets in `.cache/core`.
-- **Generated core assets stay out of the repository.** `xc "core"` builds
-  `static/dist` in `.cache/core`; never commit `.cache`, `.build` or
-  `static/dist`. The binary embeds them, the repository does not.
+  core. `ghost.version` is the pin; `xc "core"` syncs `go.mod` and runs the
+  core's web build in the checkout at `../ghost-messenger`.
+- **Generated core assets stay out of the repository.** The core's
+  `static/dist` stays in the core checkout; never copy it into this repository.
+  `.build` is generated and gitignored; the binary embeds the assets.
 - **The window loads the loopback origin.** Do not serve the page through the
   Wails asset server: `wails://` would make the page cross-origin to its own
   SSE stream and to the core's mutating-request guard. Wails bindings are not
@@ -144,7 +145,7 @@ GOWORK=off go mod tidy
   origin open in the system browser; the shell must not load foreign documents
   with the local page's privileges.
 - **Do not change the web client here.** The page is a core change; the `core`
-  task only builds the pinned core's assets into a temporary cache.
+  task only runs the core checkout's web build.
 - **Do not ship installers built on one OS for another.** cgo and the system
   WebView make the release a per-OS build; test the artifact on the OS it is
   for.
