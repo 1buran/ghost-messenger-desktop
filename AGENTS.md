@@ -68,7 +68,7 @@ All commands run from the repository root:
 
 ```sh
 xc "core"             # run the core web build and write .build/go.work
-xc "build"            # build .build/bin/ghost-messenger-desktop
+xc "build"            # build ./ghost-messenger-desktop
 xc "run"              # build and run
 xc "release" X.Y.Z    # build Linux and Windows archives and publish them with gh
 xc "test"             # GOWORK=off go test ./...
@@ -82,7 +82,8 @@ The tasks are defined in `README.md`. `xc "core"` syncs `go.mod` to
 `.build/go.work`; `xc "build"` uses that workspace so the binary embeds the
 core's `static/dist`. `xc "release"` requires the core checkout to be at the
 pinned tag, builds both OS archives from that checkout, and publishes them.
-`.build` is gitignored; nothing is copied into this repository.
+`.build` and the built binary are gitignored; nothing is copied into this
+repository.
 
 The release task calls `go build` directly, strips the binaries with `-s -w`,
 compresses them with UPX and packages the archives itself; `wails3`,

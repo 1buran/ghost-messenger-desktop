@@ -118,11 +118,10 @@ the core's web assets embedded.
 ```
 set -eu
 
-mkdir -p .build/bin
 GOWORK="$PWD/.build/go.work" go build -tags production -trimpath \
-    -ldflags="-s -w" -o .build/bin/ghost-messenger-desktop .
-upx --best --lzma .build/bin/ghost-messenger-desktop
-echo "✅ .build/bin/ghost-messenger-desktop"
+    -ldflags="-s -w" -o ghost-messenger-desktop .
+upx --best --lzma ghost-messenger-desktop
+echo "✅ ./ghost-messenger-desktop"
 ```
 
 ### run
@@ -132,7 +131,7 @@ req: build
 Build and run the desktop client.
 
 ```
-./.build/bin/ghost-messenger-desktop
+./ghost-messenger-desktop
 ```
 
 ### test
@@ -263,9 +262,9 @@ xc "run"
 
 `xc "core"` runs the web build in the core checkout, syncs `go.mod` to
 `ghost.version`, and writes `.build/go.work`; `xc "build"` then compiles and
-UPX-compresses `.build/bin/ghost-messenger-desktop` with the core's
-`static/dist` embedded.
-Nothing is copied into this repository; `.build` is gitignored.
+UPX-compresses `./ghost-messenger-desktop` with the core's `static/dist`
+embedded. Nothing is copied into this repository; `.build` and the binary are
+gitignored.
 
 For development against a live core checkout, build its assets and use the
 maintainer's `~/projects/go.work`:
