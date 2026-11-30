@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.2.1] - 2026-11-30
+
+### Changed
+
+- The release binaries are compressed with UPX, which makes the Linux and
+  Windows archives smaller.
+
 ### Fixed
 
 - The window now loads the node's loopback page directly instead of racing its
