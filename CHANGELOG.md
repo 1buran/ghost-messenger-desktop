@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.2.0] - 2026-11-30
+
+### Added
+
+- Multi-device accounts: a second device can join the same account, and
+  Settings lists the attached devices.
+
+### Changed
+
+- Built against core `v0.29.0`. Existing installations keep their Ghost ID,
+  contacts and database.
+
 ## [v0.1.0] - 2026-11-22
 
 ### Added
