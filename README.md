@@ -291,6 +291,26 @@ use (
 tag and is still worth running before a commit; it compiles, but the published
 module has no `static/dist`, so a binary built that way has no CSS or JS.
 
+## Profiles
+
+By default the node stores its data in `~/.ghost-messenger`. The `-u` flag adds
+a suffix to that directory and gives the profile its own window and
+single-instance lock:
+
+```sh
+./ghost-messenger-desktop -u test   # ~/.ghost-messenger-test
+```
+
+`GHOST_MESSENGER_STORAGE_PATH` selects a storage directory directly, as in the
+core's `cmd/web`, and also starts a separate instance:
+
+```sh
+GHOST_MESSENGER_STORAGE_PATH=.ghost-messenger2 ./ghost-messenger-desktop
+```
+
+The suffix is limited to letters, digits, `-` and `_`. A path selected by `-u`
+takes precedence over `GHOST_MESSENGER_STORAGE_PATH`.
+
 ## Packaging and release
 
 `xc "release" X.Y.Z` builds both archives and publishes them with

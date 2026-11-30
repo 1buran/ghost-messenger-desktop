@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The `-u <suffix>` flag runs the client against a separate storage directory,
+  `~/.ghost-messenger-<suffix>`, with its own window and single-instance lock.
+
+### Changed
+
+- Single-instance handling is keyed to the storage directory, so a second
+  instance with `GHOST_MESSENGER_STORAGE_PATH` set runs alongside the default
+  one, like the core's second web client.
+
 ## [v0.2.1] - 2026-11-30
 
 ### Changed
