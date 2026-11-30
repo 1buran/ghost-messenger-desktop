@@ -84,9 +84,10 @@ core's `static/dist`. `xc "release"` requires the core checkout to be at the
 pinned tag, builds both OS archives from that checkout, and publishes them.
 `.build` is gitignored; nothing is copied into this repository.
 
-The release task calls `go build` directly and packages the archives itself;
-`wails3`, `wails.yaml` and the Wails packaging commands are not part of this
-flow. Installers and signing are not wired yet.
+The release task calls `go build` directly, strips the binaries with `-s -w`,
+compresses them with UPX and packages the archives itself; `wails3`,
+`wails.yaml` and the Wails packaging commands are not part of this flow.
+Installers and signing are not wired yet.
 
 For development against a live core checkout, use a `go.work` outside this
 repository (the maintainer keeps it at `~/projects/go.work`):

@@ -38,6 +38,7 @@ behavior and the desktop lifecycle.
   because Wails' Windows backend is pure Go.
 - macOS: Xcode command-line tools.
 - `GOPRIVATE=github.com/1buran/*` and a GitHub credential for the private core.
+- `upx` to compress the binary.
 - `gh`, `zip`, `tar` and `sha256sum` to publish a release.
 - Wails v3 is a Go dependency; the `wails3` CLI is not needed for these tasks.
 
@@ -111,7 +112,8 @@ echo "✅ core ${VERSION} web assets in ${CORE_DIR}/static/dist"
 
 req: core
 
-Build the desktop binary for the current OS with the core's web assets embedded.
+Build the stripped and UPX-compressed desktop binary for the current OS with
+the core's web assets embedded.
 
 ```
 set -eu
@@ -119,6 +121,7 @@ set -eu
 mkdir -p .build/bin
 GOWORK="$PWD/.build/go.work" go build -tags production -trimpath \
     -ldflags="-s -w" -o .build/bin/ghost-messenger-desktop .
+upx --best --lzma .build/bin/ghost-messenger-desktop
 echo "✅ .build/bin/ghost-messenger-desktop"
 ```
 
@@ -168,7 +171,8 @@ Tag the release commit, build the desktop client for Linux and Windows, and
 publish both archives with `gh release create`. The release body is the
 `CHANGELOG.md` section of the version plus the compare link to the previous
 release. Linux is built natively with cgo; Windows is cross-compiled without
-cgo and does not need mingw.
+cgo and does not need mingw. Both binaries are stripped and compressed with
+UPX before they are archived.
 
 ```
 set -eu
@@ -222,6 +226,7 @@ LDFLAGS="-s -w -X github.com/1buran/ghost-messenger.Version=${CORE_VERSION}"
 CGO_ENABLED=1 GOOS=linux GOARCH=amd64 GOWORK="$PWD/.build/go.work" \
     go build -tags production -trimpath -ldflags="$LDFLAGS" \
     -o "$OUT/ghost-messenger-desktop" .
+upx --best --lzma "$OUT/ghost-messenger-desktop"
 cp LICENSE "$OUT/LICENSE"
 tar -C "$OUT" -czf "$OUT/ghost-messenger-desktop-${TAG}-linux-amd64.tar.gz" \
     ghost-messenger-desktop LICENSE
@@ -230,6 +235,7 @@ tar -C "$OUT" -czf "$OUT/ghost-messenger-desktop-${TAG}-linux-amd64.tar.gz" \
 CGO_ENABLED=0 GOOS=windows GOARCH=amd64 GOWORK="$PWD/.build/go.work" \
     go build -tags production -trimpath -ldflags="$LDFLAGS -H windowsgui" \
     -o "$OUT/ghost-messenger-desktop.exe" .
+upx --best --lzma "$OUT/ghost-messenger-desktop.exe"
 cp LICENSE "$OUT/LICENSE"
 (cd "$OUT" && zip -q "ghost-messenger-desktop-${TAG}-windows-amd64.zip" \
     ghost-messenger-desktop.exe LICENSE)
@@ -256,8 +262,9 @@ xc "run"
 ```
 
 `xc "core"` runs the web build in the core checkout, syncs `go.mod` to
-`ghost.version`, and writes `.build/go.work`; `xc "build"` then compiles
-`.build/bin/ghost-messenger-desktop` with the core's `static/dist` embedded.
+`ghost.version`, and writes `.build/go.work`; `xc "build"` then compiles and
+UPX-compresses `.build/bin/ghost-messenger-desktop` with the core's
+`static/dist` embedded.
 Nothing is copied into this repository; `.build` is gitignored.
 
 For development against a live core checkout, build its assets and use the
@@ -295,7 +302,8 @@ with `--verify-tag`.
 
 The Linux artifact is built natively with cgo and the system WebKitGTK. The
 Windows artifact is cross-compiled with cgo disabled: Wails' Windows backend is
-pure Go, so no mingw is needed. Cross-compiling proves that the exe builds, not
+pure Go, so no mingw is needed. Both binaries are stripped and compressed with
+UPX before they are archived. Cross-compiling proves that the exe builds, not
 that it runs; smoke-test it on Windows before announcing the release. macOS is
 not built yet.
 
