@@ -29,27 +29,6 @@ const (
 	storagePathEnv = "GHOST_MESSENGER_STORAGE_PATH"
 )
 
-const splashHTML = `<!doctype html>
-<html>
-<head>
-<meta charset="utf-8">
-<style>
-  html, body {
-    height: 100%;
-    margin: 0;
-    background: #111;
-    color: #eee;
-    font: 14px system-ui, sans-serif;
-  }
-  body {
-    display: grid;
-    place-items: center;
-  }
-</style>
-</head>
-<body>Starting Ghost Messenger…</body>
-</html>`
-
 func main() {
 	logging.SetLevel(logging.ParseLevel(os.Getenv("GHOST_LOG_LEVEL")))
 
@@ -78,13 +57,13 @@ func main() {
 	})
 
 	window = app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Name:      "main",
-		Title:     appName,
-		Width:     420,
-		Height:    780,
-		MinWidth:  360,
-		MinHeight: 480,
-		HTML:      splashHTML,
+		Name:             "main",
+		Title:            appName,
+		Width:            420,
+		Height:           780,
+		MinWidth:         360,
+		MinHeight:        480,
+		BackgroundColour: application.NewRGB(17, 17, 17),
 	})
 
 	app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
@@ -132,7 +111,9 @@ func startNode(app *application.App, window *application.WebviewWindow) {
 		app.Quit()
 		return
 	}
-	window.SetURL(fmt.Sprintf("http://127.0.0.1:%d/", port))
+	url := fmt.Sprintf("http://127.0.0.1:%d/", port)
+	log.Printf("shell: loading %s", url)
+	window.SetURL(url)
 }
 
 func storagePath() string {
