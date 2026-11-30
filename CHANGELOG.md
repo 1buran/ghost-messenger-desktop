@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.3.0] - 2026-11-30
+
 ### Added
 
 - The `-u <suffix>` flag runs the client against a separate storage directory,
