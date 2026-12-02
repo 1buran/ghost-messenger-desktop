@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.4.0] - 2026-12-02
+
+### Added
+
+- Contacts sync to a newly paired device. After pairing, the joining device
+  downloads the account roster and asks to quit and start the messenger again;
+  after it reopens, every contact, alias and tag is there. Chat history and
+  files are not synced yet.
+- Saved contacts learn about a new account device automatically: the account
+  master sends them a signed device list after pairing.
+
+### Fixed
+
+- Pairing links no longer carry loopback or duplicate endpoints, and the
+  onboarding QR is larger, so it can be scanned reliably.
+
 ## [v0.3.0] - 2026-11-30
 
 ### Added
