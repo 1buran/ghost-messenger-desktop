@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The `dev` task builds an unstripped `ghost-messenger-desktop-dev` without the
+  `production` tag, keeping the Wails debug mode and the WebView devtools.
+
 ## [v0.4.0] - 2026-12-02
 
 ### Added

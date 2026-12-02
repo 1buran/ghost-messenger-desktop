@@ -124,6 +124,21 @@ upx --best --lzma ghost-messenger-desktop
 echo "✅ ./ghost-messenger-desktop"
 ```
 
+### dev
+
+req: core
+
+Build an unstripped development binary with the core's web assets embedded.
+The build omits the `production` tag, so Wails keeps its debug mode and the
+WebView devtools; the binary is not stripped or UPX-compressed.
+
+```
+set -eu
+
+GOWORK="$PWD/.build/go.work" go build -o ghost-messenger-desktop-dev .
+echo "✅ ./ghost-messenger-desktop-dev"
+```
+
 ### run
 
 req: build
@@ -265,6 +280,20 @@ xc "run"
 UPX-compresses `./ghost-messenger-desktop` with the core's `static/dist`
 embedded. Nothing is copied into this repository; `.build` and the binary are
 gitignored.
+
+`xc "dev"` builds `./ghost-messenger-desktop-dev` from the same workspace
+without the `production` tag. The binary keeps Wails' debug mode and the WebView
+devtools; right-click the page and choose "Inspect Element" to open the native
+inspector. The release tasks pass `-tags production`, so their binaries have no
+devtools.
+
+The WebKit inspector on Linux lists `/events` as an `eventsource`, but it does
+not show the frames in the Network tab. In any inspector, the Console can log
+them by subscribing to the event htmx fires after a frame is swapped:
+
+```js
+document.body.addEventListener("htmx:sseMessage", e => console.log(e.detail.type, e.detail.data));
+```
 
 For development against a live core checkout, build its assets and use the
 maintainer's `~/projects/go.work`:

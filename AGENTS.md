@@ -69,6 +69,7 @@ All commands run from the repository root:
 ```sh
 xc "core"             # run the core web build and write .build/go.work
 xc "build"            # build ./ghost-messenger-desktop
+xc "dev"              # build ./ghost-messenger-desktop-dev with devtools
 xc "run"              # build and run
 xc "release" X.Y.Z    # build Linux and Windows archives and publish them with gh
 xc "test"             # GOWORK=off go test ./...
