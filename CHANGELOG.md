@@ -7,10 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.5.0] - 2026-12-05
+
 ### Added
 
 - The `dev` task builds an unstripped `ghost-messenger-desktop-dev` without the
   `production` tag, keeping the Wails debug mode and the WebView devtools.
+
+### Changed
+
+- Built against core `v0.31.0`: contact changes now replicate between linked
+  devices. Adding, renaming, tagging or deleting a contact on one device
+  updates the others, and Settings marks online account devices. Chat history
+  is not synced yet.
+- The multi-device stream IDs changed in core `v0.31.0`, so update every linked
+  client before pairing or syncing.
 
 ## [v0.4.0] - 2026-12-02
 
