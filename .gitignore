@@ -38,3 +38,6 @@ static/dist/
 # Editor/IDE
 # .idea/
 # .vscode/
+
+# logs
+**/*.log
