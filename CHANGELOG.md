@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.6.1] - 2026-12-13
+
+### Changed
+
+- Built against core v0.32.1: replication progress is now visible in the log
+  for device certificate exchange, device lists, contacts, nodes and msglog
+  pages.
+
 ## [v0.6.0] - 2026-12-13
 
 ### Added
