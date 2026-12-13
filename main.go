@@ -50,6 +50,11 @@ func main() {
 	storage := storagePath(home, profile)
 	appInstanceID := instanceID(storage, filepath.Join(home, defaultStorage))
 
+	title := appName
+	if profile != "" {
+		title = appName + " 👻 " + profile
+	}
+
 	var window *application.WebviewWindow
 
 	app := application.New(application.Options{
@@ -76,7 +81,7 @@ func main() {
 
 	window = app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Name:             "main",
-		Title:            appName,
+		Title:            title,
 		Width:            420,
 		Height:           780,
 		MinWidth:         360,
