@@ -7,10 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.6.0] - 2026-12-13
+
+### Added
+
+- The window title includes the `-u <suffix>` profile, so windows for different
+  storage directories are distinguishable.
+- `GHOST_DEBUG_LOG=1` writes a per-device debug log with application logs and
+  raw SSE frames, so a page that never loads can be diagnosed without devtools.
+
 ### Changed
 
-- The window title includes the `-u <suffix>` profile, so instances with
-  different storage directories are distinguishable.
+- Built against core `v0.32.0`: chat history and delivery status replicate
+  between linked account devices, a newly paired device imports the full
+  history before its first restart, and the account master can revoke another
+  device from Settings. A revoked device erases its local data.
 
 ## [v0.5.0] - 2026-12-05
 
