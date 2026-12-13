@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.7.0] - 2026-12-13
+
+### Changed
+
+- Built against core v0.33.0: a new account opens Connections after onboarding,
+  the name row and hints are easier to read, and the log keeps its first lines
+  visible. Startup logs list every stream protocol with its version.
+
 ## [v0.6.1] - 2026-12-13
 
 ### Changed
