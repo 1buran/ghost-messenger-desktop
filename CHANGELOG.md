@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.8.0] - 2026-12-14
+
+### Changed
+
+- Built against core v0.35.0: bots use the typed bot protocol with a
+  server-rendered command menu, MEET accepts retry for offline peers, and sharing
+  contacts uses v2 account links; legacy v1 invites, the v1 message envelope and
+  the old MEET type are removed.
+
 ## [v0.7.0] - 2026-12-13
 
 ### Changed
