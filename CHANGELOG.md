@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.8.1] - 2026-12-14
+
+### Fixed
+
+- Built against core v0.35.1: creating a new account from onboarding now reloads
+  the page onto Connections instead of leaving the onboarding screen on top
+  with a disabled button.
+
 ## [v0.8.0] - 2026-12-14
 
 ### Changed
