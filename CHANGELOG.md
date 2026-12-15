@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.10.0] - 2026-12-15
+
+### Changed
+
+- Built against core v0.38.0: bot HTML messages can carry quick-command
+  buttons with default, success, danger and neutral accents; the buttons
+  stay muted at rest and restore their accent on hover.
+
 ## [v0.9.0] - 2026-12-15
 
 ### Changed
