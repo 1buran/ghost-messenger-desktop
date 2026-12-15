@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.9.0] - 2026-12-15
+
+### Changed
+
+- Built against core v0.36.0: the bot command menu filters commands by the
+  typed prefix, supports Up/Down and Enter selection, stays closed once a
+  manifest is stored, hides its scrollbar and rejects an empty `/` command;
+  startup logs list stream protocols as separate lines.
+
 ## [v0.8.1] - 2026-12-14
 
 ### Fixed
