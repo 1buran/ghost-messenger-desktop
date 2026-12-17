@@ -216,12 +216,14 @@ GOWORK=off go mod tidy
   `Fixed`, `Security`.
 - The core pin is `ghost.version`; bump it with the core release and run
   `xc "core"` to sync `go.mod` and rebuild the embedded assets.
-- A release is a plain `vX.Y.Z` tag in this repository plus two archives and a
-  checksum file. `xc "release" X.Y.Z` builds
-  `ghost-messenger-desktop-vX.Y.Z-linux-amd64.tar.gz` and
-  `ghost-messenger-desktop-vX.Y.Z-windows-amd64.zip`, then publishes them with
-  `gh release create`. It refuses a dirty tree, a `HEAD` that is not tagged,
-  and a core checkout that is not at the tag pinned in `ghost.version`.
+- A release is a plain `vX.Y.Z` tag in this repository plus two stable-named
+  archives and a checksum file. `xc "release" X.Y.Z` builds
+  `ghost-messenger-desktop-linux-amd64.tar.gz` and
+  `ghost-messenger-desktop-windows-amd64.zip`, then publishes them with
+  `gh release create`; the tag and release notes carry the version, so
+  `/releases/latest/download/<name>` links stay valid between releases. It
+  refuses a dirty tree, a `HEAD` that is not tagged, and a core checkout that is
+  not at the tag pinned in `ghost.version`.
 - The release body is the `CHANGELOG.md` section of the version plus a
   `**Full Changelog**: .../compare/PREV...TAG` line; do not ship the
   GitHub-generated notes.

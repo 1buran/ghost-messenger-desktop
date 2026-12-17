@@ -242,7 +242,7 @@ CGO_ENABLED=1 GOOS=linux GOARCH=amd64 GOWORK="$PWD/.build/go.work" \
     -o "$OUT/ghost-messenger-desktop" .
 upx --best --lzma "$OUT/ghost-messenger-desktop"
 cp LICENSE "$OUT/LICENSE"
-tar -C "$OUT" -czf "$OUT/ghost-messenger-desktop-${TAG}-linux-amd64.tar.gz" \
+tar -C "$OUT" -czf "$OUT/ghost-messenger-desktop-linux-amd64.tar.gz" \
     ghost-messenger-desktop LICENSE
 
 # Wails' Windows backend is pure Go: no cgo, no mingw, no console window.
@@ -251,18 +251,18 @@ CGO_ENABLED=0 GOOS=windows GOARCH=amd64 GOWORK="$PWD/.build/go.work" \
     -o "$OUT/ghost-messenger-desktop.exe" .
 upx --best --lzma "$OUT/ghost-messenger-desktop.exe"
 cp LICENSE "$OUT/LICENSE"
-(cd "$OUT" && zip -q "ghost-messenger-desktop-${TAG}-windows-amd64.zip" \
+(cd "$OUT" && zip -q "ghost-messenger-desktop-windows-amd64.zip" \
     ghost-messenger-desktop.exe LICENSE)
 
 (cd "$OUT" && sha256sum \
-    "ghost-messenger-desktop-${TAG}-linux-amd64.tar.gz" \
-    "ghost-messenger-desktop-${TAG}-windows-amd64.zip" \
-    > "ghost-messenger-desktop-${TAG}-SHA256SUMS")
+    "ghost-messenger-desktop-linux-amd64.tar.gz" \
+    "ghost-messenger-desktop-windows-amd64.zip" \
+    > "ghost-messenger-desktop-SHA256SUMS")
 
 gh release create "$TAG" \
-    "$OUT/ghost-messenger-desktop-${TAG}-linux-amd64.tar.gz" \
-    "$OUT/ghost-messenger-desktop-${TAG}-windows-amd64.zip" \
-    "$OUT/ghost-messenger-desktop-${TAG}-SHA256SUMS" \
+    "$OUT/ghost-messenger-desktop-linux-amd64.tar.gz" \
+    "$OUT/ghost-messenger-desktop-windows-amd64.zip" \
+    "$OUT/ghost-messenger-desktop-SHA256SUMS" \
     --verify-tag --title "$TAG" --notes-file "$NOTES"
 echo "✅ $TAG published with Linux and Windows archives"
 ```
@@ -355,12 +355,12 @@ UPX before they are archived. Cross-compiling proves that the exe builds, not
 that it runs; smoke-test it on Windows before announcing the release. macOS is
 not built yet.
 
-The release publishes three assets:
+The release publishes three stable-named assets, so
+`/releases/latest/download/<name>` always resolves to the latest release:
 
-- `ghost-messenger-desktop-vX.Y.Z-linux-amd64.tar.gz` — the binary and
-  `LICENSE`.
-- `ghost-messenger-desktop-vX.Y.Z-windows-amd64.zip` — the exe and `LICENSE`.
-- `ghost-messenger-desktop-vX.Y.Z-SHA256SUMS` — digests of both archives.
+- `ghost-messenger-desktop-linux-amd64.tar.gz` — the binary and `LICENSE`.
+- `ghost-messenger-desktop-windows-amd64.zip` — the exe and `LICENSE`.
+- `ghost-messenger-desktop-SHA256SUMS` — digests of both archives.
 
 Cut a release:
 

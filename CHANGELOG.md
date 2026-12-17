@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Release archives and the checksum file use stable names without the version,
+  so `/releases/latest/download/<name>` links stay valid between releases.
+
 ## [v0.11.0] - 2026-12-17
 
 ### Changed
