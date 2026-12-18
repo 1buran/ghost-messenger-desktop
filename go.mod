@@ -3,7 +3,7 @@ module github.com/1buran/ghost-messenger-desktop
 go 1.27.0
 
 require (
-	github.com/1buran/ghost-messenger v0.39.0
+	github.com/1buran/ghost-messenger v0.41.0
 	github.com/wailsapp/wails/v3 v3.1.0
 )
 
