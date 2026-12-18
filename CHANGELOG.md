@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Release archives and the checksum file use stable names without the version,
   so `/releases/latest/download/<name>` links stay valid between releases.
+- Only the Linux binary is compressed with UPX; the Windows release exe ships
+  uncompressed, and the build task skips UPX outside Linux.
 
 ## [v0.11.0] - 2026-12-17
 

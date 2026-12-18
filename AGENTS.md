@@ -87,9 +87,9 @@ pinned tag, builds both OS archives from that checkout, and publishes them.
 repository.
 
 The release task calls `go build` directly, strips the binaries with `-s -w`,
-compresses them with UPX and packages the archives itself; `wails3`,
-`wails.yaml` and the Wails packaging commands are not part of this flow.
-Installers and signing are not wired yet.
+compresses the Linux binary with UPX and packages the archives itself;
+`wails3`, `wails.yaml` and the Wails packaging commands are not part of this
+flow. Installers and signing are not wired yet.
 
 For development against a live core checkout, use a `go.work` outside this
 repository (the maintainer keeps it at `~/projects/go.work`):

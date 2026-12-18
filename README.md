@@ -38,7 +38,7 @@ behavior and the desktop lifecycle.
   because Wails' Windows backend is pure Go.
 - macOS: Xcode command-line tools.
 - `GOPRIVATE=github.com/1buran/*` and a GitHub credential for the private core.
-- `upx` to compress the binary.
+- `upx` to compress the Linux binary.
 - `gh`, `zip`, `tar` and `sha256sum` to publish a release.
 - Wails v3 is a Go dependency; the `wails3` CLI is not needed for these tasks.
 
@@ -112,15 +112,17 @@ echo "✅ core ${VERSION} web assets in ${CORE_DIR}/static/dist"
 
 req: core
 
-Build the stripped and UPX-compressed desktop binary for the current OS with
-the core's web assets embedded.
+Build the stripped desktop binary for the current OS with the core's web
+assets embedded, and compress it with UPX on Linux.
 
 ```
 set -eu
 
 GOWORK="$PWD/.build/go.work" go build -tags production -trimpath \
     -ldflags="-s -w" -o ghost-messenger-desktop .
-upx --best --lzma ghost-messenger-desktop
+if [ "$(uname -s)" = Linux ]; then
+    upx --best --lzma ghost-messenger-desktop
+fi
 echo "✅ ./ghost-messenger-desktop"
 ```
 
@@ -185,8 +187,8 @@ Tag the release commit, build the desktop client for Linux and Windows, and
 publish both archives with `gh release create`. The release body is the
 `CHANGELOG.md` section of the version plus the compare link to the previous
 release. Linux is built natively with cgo; Windows is cross-compiled without
-cgo and does not need mingw. Both binaries are stripped and compressed with
-UPX before they are archived.
+cgo and does not need mingw. Both binaries are stripped before they are
+archived; only the Linux binary is compressed with UPX.
 
 ```
 set -eu
@@ -249,7 +251,6 @@ tar -C "$OUT" -czf "$OUT/ghost-messenger-desktop-linux-amd64.tar.gz" \
 CGO_ENABLED=0 GOOS=windows GOARCH=amd64 GOWORK="$PWD/.build/go.work" \
     go build -tags production -trimpath -ldflags="$LDFLAGS -H windowsgui" \
     -o "$OUT/ghost-messenger-desktop.exe" .
-upx --best --lzma "$OUT/ghost-messenger-desktop.exe"
 cp LICENSE "$OUT/LICENSE"
 (cd "$OUT" && zip -q "ghost-messenger-desktop-windows-amd64.zip" \
     ghost-messenger-desktop.exe LICENSE)
@@ -276,10 +277,10 @@ xc "run"
 ```
 
 `xc "core"` runs the web build in the core checkout, syncs `go.mod` to
-`ghost.version`, and writes `.build/go.work`; `xc "build"` then compiles and
-UPX-compresses `./ghost-messenger-desktop` with the core's `static/dist`
-embedded. Nothing is copied into this repository; `.build` and the binary are
-gitignored.
+`ghost.version`, and writes `.build/go.work`; `xc "build"` then compiles
+`./ghost-messenger-desktop` with the core's `static/dist` embedded and, on
+Linux, UPX-compresses it. Nothing is copied into this repository; `.build` and
+the binary are gitignored.
 
 `xc "dev"` builds `./ghost-messenger-desktop-dev` from the same workspace
 without the `production` tag. The binary keeps Wails' debug mode and the WebView
@@ -350,10 +351,10 @@ with `--verify-tag`.
 
 The Linux artifact is built natively with cgo and the system WebKitGTK. The
 Windows artifact is cross-compiled with cgo disabled: Wails' Windows backend is
-pure Go, so no mingw is needed. Both binaries are stripped and compressed with
-UPX before they are archived. Cross-compiling proves that the exe builds, not
-that it runs; smoke-test it on Windows before announcing the release. macOS is
-not built yet.
+pure Go, so no mingw is needed. Both binaries are stripped before they are
+archived; only the Linux binary is compressed with UPX. Cross-compiling proves
+that the exe builds, not that it runs; smoke-test it on Windows before
+announcing the release. macOS is not built yet.
 
 The release publishes three stable-named assets, so
 `/releases/latest/download/<name>` always resolves to the latest release:
