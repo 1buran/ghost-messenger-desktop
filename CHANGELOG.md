@@ -7,8 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.12.0] - 2026-12-18
+
 ### Changed
 
+- Built against core v0.41.0: Settings shows a copy button next to each paired
+  device peer ID with fading confirmation, Network Settings checkboxes are
+  restyled, and the port range hint clarifies that it is independent of
+  NATPortMap.
 - Release archives and the checksum file use stable names without the version,
   so `/releases/latest/download/<name>` links stay valid between releases.
 - Only the Linux binary is compressed with UPX; the Windows release exe ships
