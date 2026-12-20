@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.13.0] - 2026-12-20
+
+### Changed
+
+- Built against core v0.42.1: the log screen keeps its scroll position while
+  reading earlier entries and counts new logs on a button at the bottom, is
+  titled System Logs, and Settings → Network is called Network Options; the
+  default quick reaction row uses 🚀, and DHT announcements drop localhost
+  addresses with backoff on failed reconnects. Message history sync ignores
+  connections from unknown peers, and a contact with a configured relay remains
+  reachable directly on the same LAN.
+
 ## [v0.12.0] - 2026-12-18
 
 ### Changed
