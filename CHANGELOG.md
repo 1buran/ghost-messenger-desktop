@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.14.0] - 2026-12-20
+
+### Changed
+
+- Built against core v0.43.0: text messages support syntax-highlighted code
+  blocks opened with a `[lang]` line and closed with `[/]`, clicking log lines
+  copies them to the clipboard, and pending MEET requests retry in the
+  background with backoff.
+
 ## [v0.13.0] - 2026-12-20
 
 ### Changed
