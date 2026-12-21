@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.14.1] - 2026-12-21
+
+### Changed
+
+- Built against core v0.43.1 with updated Go and web dependency stacks,
+  including libp2p v0.55.0 and Vite v8.4.5.
+
 ## [v0.14.0] - 2026-12-20
 
 ### Changed
