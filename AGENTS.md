@@ -112,14 +112,17 @@ Validate the consumer path before committing, because the workspace hides a
 missing `go.sum` entry for the core:
 
 ```sh
-GOWORK=off go build ./...
+GOWORK=off go build -o /dev/null ./...
 GOWORK=off go test ./...
 GOWORK=off go mod tidy
 ```
 
-`GOWORK=off` compiles, but the released core module does not carry
-`static/dist`, so a window built that way has no CSS or JS. Use `xc "core"` and
-`xc "build"` for a binary that embeds the assets, or the live workspace above.
+`-o /dev/null` keeps the build check from replacing `./ghost-messenger-desktop`:
+with a single main package, `go build ./...` writes the executable to the
+repository root. `GOWORK=off` compiles, but the released core module does not
+carry `static/dist`, so a window built that way has no CSS or JS. Use
+`xc "core"` and `xc "build"` for a binary that embeds the assets, or the live
+workspace above.
 
 `GOPRIVATE` has to cover `github.com/1buran/*` in both modes.
 
@@ -238,7 +241,7 @@ GOWORK=off go mod tidy
 - Never commit or push without explicit approval from the user. Prepare the
   changes, show what was done, and wait for the user's go-ahead.
 - Before committing Go changes, run `golangci-lint run --fix` and make sure it
-  reports 0 issues; also run `GOWORK=off go build ./...` and
+  reports 0 issues; also run `GOWORK=off go build -o /dev/null ./...` and
   `GOWORK=off go test ./...`.
 - Commit messages follow
   [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/#specification):

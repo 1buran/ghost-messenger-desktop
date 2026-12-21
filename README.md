@@ -317,9 +317,12 @@ use (
 )
 ```
 
-`GOWORK=off go build ./...` reproduces the consumer path against the released
-tag and is still worth running before a commit; it compiles, but the published
-module has no `static/dist`, so a binary built that way has no CSS or JS.
+`GOWORK=off go build -o /dev/null ./...` reproduces the consumer path against
+the released tag and is still worth running before a commit; it compiles, but
+the published module has no `static/dist`, so a binary built that way has no
+CSS or JS. `-o /dev/null` discards the executable instead of overwriting
+`./ghost-messenger-desktop`; use `xc "build"` for a binary that embeds the
+assets.
 
 ## Profiles
 
