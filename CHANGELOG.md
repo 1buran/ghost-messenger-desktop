@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.14.2] - 2026-12-21
+
+### Changed
+
+- Built against core v0.43.2: quick forward from All Chats keeps the attached
+  message when the Quick Reply recipient changes and sends both the forward and
+  its comment to the selected contact.
+
 ## [v0.14.1] - 2026-12-21
 
 ### Changed
