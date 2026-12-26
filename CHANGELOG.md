@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.16.0] - 2026-12-27
+
+### Changed
+
+- Built against core v0.45.0: chat icons render as generated CSS masks without
+  runtime DOM scanning while keeping their sizes, colors and thin strokes, bot
+  HTML icons use the client's CSS icon classes, and sync logs pair incoming
+  requests with outgoing responses.
+
 ## [v0.15.1] - 2026-12-26
 
 ### Changed
