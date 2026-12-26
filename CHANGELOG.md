@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.16.1] - 2026-12-27
+
+### Fixed
+
+- Built against core v0.45.1: chat icons keep their previous spacing and
+  alignment inside buttons, message controls and Settings device rows.
+
 ## [v0.16.0] - 2026-12-27
 
 ### Changed
