@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.15.0] - 2026-12-26
+
+### Changed
+
+- Built against core v0.44.0: paired devices sync contact device certificates
+  and message history sync limits each response page by the sync frame size,
+  so large inline images no longer block later messages; sync logs share one
+  format.
+
 ## [v0.14.2] - 2026-12-21
 
 ### Changed
