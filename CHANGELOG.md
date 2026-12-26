@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.15.1] - 2026-12-26
+
+### Changed
+
+- Built against core v0.44.1: sync logs report the actual frame direction for
+  received responses and served pages or certificates.
+
 ## [v0.15.0] - 2026-12-26
 
 ### Changed
