@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.16.4] - 2026-12-27
+
+### Fixed
+
+- Built against core v0.46.0: deleting any message of a direct chat now removes
+  it on both sides, and a message whose DELETE arrives before it is kept as a
+  deleted placeholder without its content.
+
 ## [v0.16.3] - 2026-12-27
 
 ### Changed
