@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.18.0] - 2026-12-27
+
+### Changed
+
+- Built against core v0.48.0: bot messages can carry interactive line charts,
+  rendered by the web client with a legend, grid and tooltip on hover and tap.
+
 ## [v0.17.0] - 2026-12-27
 
 ### Changed
