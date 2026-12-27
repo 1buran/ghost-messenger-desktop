@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.16.3] - 2026-12-27
+
+### Changed
+
+- Built against core v0.45.3: inline chat images are sized in CSS, keeping
+  their natural width up to 75% of the chat column and shrinking proportionally
+  above that without script measuring or refitting.
+
 ## [v0.16.2] - 2026-12-27
 
 ### Fixed
