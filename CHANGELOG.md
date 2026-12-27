@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.17.0] - 2026-12-27
+
+### Changed
+
+- Built against core v0.47.0: bot commands can be admin-only, and the bot menu
+  groups them at the end under an `ADMIN COMMANDS` heading in red with a
+  `shield-cog-corner` icon while hiding them from regular users.
+
 ## [v0.16.4] - 2026-12-27
 
 ### Fixed
