@@ -55,7 +55,10 @@ func main() {
 		title = appName + " 👻 " + profile
 	}
 
+	notifier, services := newDesktopNotifier(appIcon)
+
 	var window *application.WebviewWindow
+	var notifications *desktopNotifications
 
 	app := application.New(application.Options{
 		Name:        appName,
@@ -63,13 +66,13 @@ func main() {
 		Icon:        appIcon,
 		// The window loads the node's loopback origin, so the Wails asset
 		// server is not used.
-		Assets: application.AssetOptions{Handler: http.NotFoundHandler()},
+		Assets:   application.AssetOptions{Handler: http.NotFoundHandler()},
+		Services: services,
 		SingleInstance: &application.SingleInstanceOptions{
 			UniqueID: appInstanceID,
 			OnSecondInstanceLaunch: func(application.SecondInstanceData) {
 				if window != nil {
-					window.Show()
-					window.Focus()
+					showWindow(window, notifications)
 				}
 			},
 		},
@@ -89,22 +92,42 @@ func main() {
 		BackgroundColour: application.NewRGB(17, 17, 17),
 	})
 
-	app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
-		go startNode(app, window, storage)
-	})
-
 	tray := app.SystemTray.New()
 	tray.SetIcon(trayIcon)
 	tray.SetTooltip(appName)
+
+	notifications = newDesktopNotifications(
+		func() bool { return windowOnScreen(window.IsVisible(), window.IsMinimised()) },
+		trayBadge(tray),
+		notifier,
+	)
+	notifier.OnOpen(func() {
+		showWindow(window, notifications)
+	})
+	resetUnread := func(*application.WindowEvent) {
+		notifications.Reset()
+	}
+	window.OnWindowEvent(events.Common.WindowFocus, resetUnread)
+	window.OnWindowEvent(events.Common.WindowRestore, resetUnread)
+	window.OnWindowEvent(events.Common.WindowUnMinimise, resetUnread)
+
+	app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
+		go startNode(
+			app,
+			window,
+			storage,
+			notifications,
+			desktopController{app: app},
+		)
+	})
+
 	tray.OnClick(func() {
-		window.Show()
-		window.Focus()
+		showWindow(window, notifications)
 	})
 
 	menu := app.NewMenu()
 	menu.Add("Show " + appName).OnClick(func(*application.Context) {
-		window.Show()
-		window.Focus()
+		showWindow(window, notifications)
 	})
 	menu.AddSeparator()
 	menu.Add("Quit").OnClick(func(*application.Context) {
@@ -124,9 +147,15 @@ func main() {
 }
 
 // startNode starts the core and points the window at its loopback UI.
-func startNode(app *application.App, window *application.WebviewWindow, storage string) {
+func startNode(
+	app *application.App,
+	window *application.WebviewWindow,
+	storage string,
+	listener ghost.AppMessageListener,
+	controller ghost.DesktopAppController,
+) {
 	log.Printf("shell: storage %s", storage)
-	port := ghost.StartNodeWithContext(app.Context(), storage)
+	port := ghost.StartNodeWithContext(app.Context(), storage, listener, controller)
 	if port <= 0 {
 		app.Dialog.Error().
 			SetTitle(appName).
@@ -138,6 +167,44 @@ func startNode(app *application.App, window *application.WebviewWindow, storage 
 	url := fmt.Sprintf("http://127.0.0.1:%d/", port)
 	log.Printf("shell: loading %s", url)
 	window.SetURL(url)
+}
+
+// desktopController turns the page's quit request into Wails' own shutdown.
+type desktopController struct {
+	app *application.App
+}
+
+// Quit implements ghost.DesktopAppController.
+func (c desktopController) Quit() {
+	c.app.Quit()
+}
+
+// showWindow brings the messenger back from the tray and clears the unread
+// counter.
+func showWindow(window *application.WebviewWindow, notifications *desktopNotifications) {
+	window.Show()
+	window.Focus()
+	if notifications != nil {
+		notifications.Reset()
+	}
+}
+
+// trayBadge updates the tray icon and tooltip to show the unread count.
+func trayBadge(tray *application.SystemTray) func(int) {
+	return func(count int) {
+		if count <= 0 {
+			tray.SetIcon(trayIcon)
+			tray.SetTooltip(appName)
+			return
+		}
+		icon, err := badgeIcon(trayIcon, count)
+		if err != nil {
+			log.Printf("shell: failed to render tray badge: %v", err)
+		} else {
+			tray.SetIcon(icon)
+		}
+		tray.SetTooltip(fmt.Sprintf("%s — %d unread", appName, count))
+	}
 }
 
 // storagePath resolves the node's storage directory. A profile suffix selects

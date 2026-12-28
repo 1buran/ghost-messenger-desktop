@@ -18,11 +18,17 @@ the `core` task syncs `go.mod` to it. Wails is pinned in `go.mod` at `v3.1.0`.
 ## How it works
 
 - The core embeds the web client and serves it on `127.0.0.1:<random port>`.
-- This repository starts the node with `ghost.StartNodeWithContext` and loads
-  `http://127.0.0.1:<port>/` in the window.
+- This repository starts the node with `ghost.StartNodeWithContext`, passing a
+  listener for OS notifications and a controller for the page's Quit button, and
+  loads `http://127.0.0.1:<port>/` in the window.
 - The window stays on that origin, so htmx, SSE and the core's request guard
   work exactly as they do in a browser.
-- Closing the window hides it to the tray; Quit stops the node.
+- Closing the window hides it to the tray; Quit (the tray, the application menu
+  or the page's quit button) goes through Wails' `app.Quit` and stops the node.
+- Incoming messages received while the window is hidden in the tray or
+  minimized show a desktop notification and raise an unread counter on the tray
+  icon; showing or restoring the window resets the counter. On Windows and
+  macOS clicking the notification brings the window back.
 
 The page, its assets, storage and network stack stay in the core. This
 repository owns only the native shell: the window, the tray, single-instance

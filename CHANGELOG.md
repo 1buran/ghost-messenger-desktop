@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Incoming messages received while the window is hidden in the tray or
+  minimized show OS notifications and raise an unread counter on the tray icon;
+  showing or restoring the window resets it. On Linux notifications use the app
+  icon and sender name without an action button; on Windows and macOS clicking
+  a notification brings the window back.
+- The web client's Quit button works in the desktop window and calls Wails'
+  `app.Quit` through the shell; it is hidden in a plain browser.
+
 ## [v0.18.0] - 2026-12-27
 
 ### Changed
