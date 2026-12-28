@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.19.1] - 2026-12-28
+
+### Changed
+
+- Built against core v0.49.1: log rows use the full width with left padding
+  only, and log timestamps are dimmed to 60% opacity without extra right
+  margin.
+
 ## [v0.19.0] - 2026-12-28
 
 ### Added
