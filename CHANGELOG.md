@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.19.0] - 2026-12-28
+
 ### Added
 
 - Incoming messages received while the window is hidden in the tray or
@@ -16,6 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a notification brings the window back.
 - The web client's Quit button works in the desktop window and calls Wails'
   `app.Quit` through the shell; it is hidden in a plain browser.
+
+### Changed
+
+- Built against core v0.49.0: the shell uses `AppMessageListener` and
+  `DesktopAppController` for incoming-message notifications and page-driven
+  quit requests.
 
 ## [v0.18.0] - 2026-12-27
 
